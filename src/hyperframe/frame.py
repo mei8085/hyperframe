@@ -16,6 +16,19 @@ if TYPE_CHECKING:
 
 from .exceptions import InvalidDataError, InvalidFrameError, InvalidPaddingError, UnknownFrameError
 from .flags import Flag, Flags
+from .reframe import (  # noqa: F401  (re-exported public API)
+    HeaderBlockRechunker,
+    HeaderBlockReframer,
+    rechunk,
+    rechunk_header_block,
+    refragment,
+    refragment_header_block,
+    reframe,
+    reframe_header_block,
+    reframe_header_block_sequence,
+    reframe_header_blocks,
+    split_header_block,
+)
 
 # The maximum initial length of a frame. Some frames have shorter maximum
 # lengths.
@@ -534,31 +547,39 @@ class PushPromiseFrame(Padding, Frame):
         return b"".join((padding_data, data, self.data, padding))
 
     def parse_body(self, data: memoryview) -> None:
+        body_len = len(data)
         padding_data_length = self.parse_padding_data(data)
+        fixed_length = padding_data_length + 4
+
+        if body_len < fixed_length:
+            msg = "Invalid PUSH_PROMISE body: promised stream identifier is truncated"
+            raise InvalidFrameError(msg)
 
         try:
             self.promised_stream_id = _STRUCT_L.unpack(
                 data[padding_data_length:padding_data_length + 4],
             )[0]
-        except struct.error as err:
+        except struct.error as err:  # pragma: no cover - length checked above
             msg = "Invalid PUSH_PROMISE body"
             raise InvalidFrameError(msg) from err
 
         # mask off the reserved bit, RFC 9113, Section 6.6
         self.promised_stream_id &= 0x7FFFFFFF
 
-        self.data = (
-            data[padding_data_length + 4:len(data)-self.pad_length].tobytes()
-        )
-        self.body_len = len(data)
+        pad_length = self.pad_length if "PADDED" in self.flags else 0
+
+        # The padding region must not overlap the Pad Length byte, the
+        # promised stream identifier or the header block fragment.
+        if fixed_length + pad_length > body_len:
+            msg = "Padding overlaps frame metadata or header block fragment."
+            raise InvalidPaddingError(msg)
+
+        self.data = data[fixed_length:body_len - pad_length].tobytes()
+        self.body_len = body_len
 
         if self.promised_stream_id == 0 or self.promised_stream_id % 2 != 0:
             msg = f"Invalid PUSH_PROMISE promised stream id: {self.promised_stream_id}"
             raise InvalidDataError(msg)
-
-        if self.pad_length and self.pad_length >= self.body_len:
-            msg = "Padding is too long."
-            raise InvalidPaddingError(msg)
 
 
 class PingFrame(Frame):
@@ -775,22 +796,29 @@ class HeadersFrame(Padding, Priority, Frame):
         return b"".join((padding_data, priority_data, self.data, padding))
 
     def parse_body(self, data: memoryview) -> None:
+        body_len = len(data)
+
         padding_data_length = self.parse_padding_data(data)
-        data = data[padding_data_length:]
+        fixed_length = padding_data_length
 
         if "PRIORITY" in self.flags:
-            priority_data_length = self.parse_priority_data(data)
-        else:
-            priority_data_length = 0
+            if body_len - fixed_length < 5:
+                msg = "Invalid Priority data"
+                raise InvalidFrameError(msg)
+            self.parse_priority_data(data[fixed_length:])
+            fixed_length += 5
 
-        self.body_len = len(data)
-        self.data = (
-            data[priority_data_length:len(data)-self.pad_length].tobytes()
-        )
+        pad_length = self.pad_length if "PADDED" in self.flags else 0
 
-        if self.pad_length and self.pad_length >= self.body_len:
-            msg = "Padding is too long."
+        # The padding region must not overlap the Pad Length byte, the priority
+        # data or the header block fragment.  An inverted fragment range would
+        # otherwise slice to an empty header block instead of failing.
+        if fixed_length + pad_length > body_len:
+            msg = "Padding overlaps frame metadata or header block fragment."
             raise InvalidPaddingError(msg)
+
+        self.body_len = body_len
+        self.data = data[fixed_length:body_len - pad_length].tobytes()
 
 
 class ContinuationFrame(Frame):

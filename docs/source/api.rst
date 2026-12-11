@@ -69,6 +69,13 @@ you need is not present!
 
 .. autodata:: hyperframe.frame.FRAMES
 
+Header block re-framing
+-----------------------
+
+.. automodule:: hyperframe.reframe
+   :members:
+   :undoc-members:
+
 Exceptions
 ----------
 

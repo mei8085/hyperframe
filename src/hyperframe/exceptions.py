@@ -33,15 +33,6 @@ class UnknownFrameError(HyperframeError):
         )
 
 
-class InvalidPaddingError(HyperframeError):
-    """
-    A frame with invalid padding was received.
-
-    .. versionchanged:: 6.0.0
-        Changed base class from `ValueError` to :class:`HyperframeError`
-    """
-
-
 class InvalidFrameError(HyperframeError):
     """
     Parsing a frame failed because the data was not laid out appropriately.
@@ -50,6 +41,19 @@ class InvalidFrameError(HyperframeError):
 
     .. versionchanged:: 6.0.0
         Changed base class from `ValueError` to :class:`HyperframeError`
+    """
+
+
+class InvalidPaddingError(InvalidFrameError):
+    """
+    A frame with invalid padding was received.
+
+    .. versionchanged:: 6.0.0
+        Changed base class from `ValueError` to :class:`HyperframeError`
+
+    .. versionchanged:: 6.2.0
+        Now subclasses :class:`InvalidFrameError`, as invalid padding is a
+        frame layout error.
     """
 
 

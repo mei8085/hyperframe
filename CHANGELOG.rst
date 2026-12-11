@@ -4,6 +4,17 @@ Release History
 dev
 ---
 
+**New Features**
+
+- Added ``hyperframe.reframe.reframe_header_block()`` (and the
+  ``HeaderBlockReframer`` wrapper) to re-fragment one resident, complete
+  HEADERS/PUSH_PROMISE header-block wire sequence for a peer with a smaller
+  frame body limit. HPACK bytes, stream identifier, END_STREAM meaning and the
+  first frame's fixed metadata and padding are preserved; END_HEADERS is
+  emitted only on the final frame. Validation is strict and eager, and the
+  streaming, zero-copy implementation keeps new-allocation peak bounded by the
+  output frame limit instead of the header block length.
+
 **API Changes (Backward Compatible)**
 
 - ``Frame.serialize(max_size=...)`` accepts a negotiated maximum frame body
@@ -29,6 +40,9 @@ dev
   or generator.
 - Omit configured padding from DATA, HEADERS, and PUSH_PROMISE frames when the
   PADDED flag is unset.
+- Reject HEADERS and PUSH_PROMISE frames whose padding overlaps the Pad Length
+  byte, priority/promised-stream metadata or header block fragment instead of
+  slicing the fragment to an empty header block.
 
 6.1.0 (2025-01-22)
 ------------------
