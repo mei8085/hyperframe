@@ -953,3 +953,15 @@ _FRAME_CLASSES: list[type[Frame]] = [
 #: FRAMES maps the type byte for each frame to the class used to represent that
 #: frame.
 FRAMES = {cls.type: cls for cls in _FRAME_CLASSES}
+
+
+def __getattr__(name: str) -> Any:
+    # Lazy re-export of the pausable/resumable extension-frame forwarding API
+    # so ``from hyperframe.frame import ExtensionFrameForwarder`` works without
+    # creating an import cycle (forwarding imports the frame classes).
+    from . import forwarding  # noqa: PLC0415
+
+    if hasattr(forwarding, name):
+        return getattr(forwarding, name)
+    msg = f"module {__name__!r} has no attribute {name!r}"
+    raise AttributeError(msg)

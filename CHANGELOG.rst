@@ -14,6 +14,19 @@ dev
   as per RFC 9113, Sections 4.1, 6.6, 6.8 and 6.9.
 - Support for Python 3.14 has been added.
 - Support for Python 3.15 has been added.
+- Add ``hyperframe.forwarding.ExtensionFrameForwarder`` (also available as
+  ``hyperframe.forwarder.ExtensionFrameForwarder`` and via
+  ``hyperframe.frame.ExtensionFrameForwarder``): a pausable, resumable state
+  machine that relays unknown extension frames as raw wire bytes between a
+  reader and a writer. Each ``step()`` returns a ``ForwardProgress`` snapshot
+  with cumulative consumed input bytes, writer-accepted output bytes and the
+  current ``WaitDirection`` (``read``/``write``). Undelivered bytes are capped
+  at 4 KiB, successor frames are never read ahead of the current frame, output
+  is byte-for-byte identical to the input (including reserved header bits),
+  and truncation or permanent endpoint errors become sticky
+  ``ForwardState.FAILED`` terminals queryable via ``failed``/``error``.
+  ``TruncatedFrameError`` (an ``InvalidFrameError`` subclass) and
+  ``FrameForwardingError`` were added to ``hyperframe.exceptions``.
 
 **API Changes (Backward Incompatible)**
 

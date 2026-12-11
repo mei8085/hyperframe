@@ -69,6 +69,36 @@ you need is not present!
 
 .. autodata:: hyperframe.frame.FRAMES
 
+Pausable extension-frame forwarding
+-----------------------------------
+
+The streaming forwarder relays unknown (and, in fact, any) HTTP/2 frames as
+raw wire bytes between a reader and a writer with bounded buffering and
+explicit pause/resume points. It is intended for proxies that must not buffer
+a whole extension frame and must yield execution when the downstream cannot
+accept more data or the upstream has no data yet.
+
+.. autoclass:: hyperframe.forwarding.ExtensionFrameForwarder
+   :members:
+
+.. autoclass:: hyperframe.forwarding.ForwardProgress
+   :members:
+
+.. autoclass:: hyperframe.forwarding.WaitDirection
+   :members:
+
+.. autoclass:: hyperframe.forwarding.ForwardState
+   :members:
+
+.. autoclass:: hyperframe.forwarding.FrameStreamRelay
+   :members:
+
+.. autodata:: hyperframe.forwarding.MAX_PENDING_BYTES
+
+.. autofunction:: hyperframe.forwarding.run_extension_frame_forwarding
+
+.. autofunction:: hyperframe.forwarding.iter_extension_frame_progress
+
 Exceptions
 ----------
 
@@ -85,4 +115,10 @@ Exceptions
    :members:
 
 .. autoclass:: hyperframe.exceptions.InvalidDataError
+   :members:
+
+.. autoclass:: hyperframe.exceptions.TruncatedFrameError
+   :members:
+
+.. autoclass:: hyperframe.exceptions.FrameForwardingError
    :members:
